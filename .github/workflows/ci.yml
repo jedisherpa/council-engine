@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: council
+          POSTGRES_PASSWORD: council
+          POSTGRES_DB: council
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U council"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://council:council@localhost:5432/council
+    steps:
+      - uses: actions/checkout@v3
+      - name: Use Node.js 20
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+          cache: "npm"
+      - name: Install Dependencies
+        run: npm install
+      - name: Lint
+        run: npm run lint --workspaces --if-present
+      - name: Build
+        run: npm run build --workspaces
+      - name: Migrate DB
+        run: npm run db:migrate -w engine
+      - name: Test
+        run: npm test --workspaces --if-present
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+      - name: Run Playwright tests
+        run: npm run test:e2e

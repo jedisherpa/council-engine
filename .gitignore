@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+.DS_Store
+dist
+coverage
+*.log
+*.sqlite
+*.db
+.vscode
+.idea
+playwright-report
+test-results
